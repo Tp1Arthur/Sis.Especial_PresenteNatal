@@ -27,3 +27,5 @@ Use um terminal de pelo menos 80x24.
 | Q | Sair |
 
 Feito por [Arthur](https://github.com/Tp1Arthur), com apoio de IA (Claude).
+
+![Presente de Natal](print.png)

@@ -19,7 +19,8 @@ class Program
     static volatile bool sair;
     static int fogos; // quadros restantes de fogos
     static int cartao; // quadros restantes do cartão
-    static bool nevasca;
+    static bool nevasca, presepio;
+    static int surpresa, tempoSurpresa; // presente aberto
     static string nome = "você";
 
     static void Main()
@@ -64,6 +65,15 @@ class Program
                     if (tecla == ConsoleKey.F) fogos = 24;
                     if (tecla == ConsoleKey.C) cartao = 70;
                     if (tecla == ConsoleKey.N) nevasca = !nevasca;
+                    if (tecla == ConsoleKey.P) presepio = !presepio;
+                    int caixa = tecla switch
+                    {
+                        ConsoleKey.D1 or ConsoleKey.NumPad1 => 1,
+                        ConsoleKey.D2 or ConsoleKey.NumPad2 => 2,
+                        ConsoleKey.D3 or ConsoleKey.NumPad3 => 3,
+                        _ => 0
+                    };
+                    if (caixa > 0) { surpresa = caixa; tempoSurpresa = 60; cartao = 0; }
                     if (tecla == ConsoleKey.M)
                     {
                         musica = !musica;
@@ -71,7 +81,10 @@ class Program
                     }
                 }
                 if (musica && som != null && som.HasExited && som.ExitCode == 0) TocarMusica(wav);
-                Cena(q);
+                if (presepio) Presepio(q); else Cena(q);
+                if (cartao > 0) Cartao();
+                if (tempoSurpresa > 0) Surpresa();
+                Escrever(22, 1, "[1-3]presentes [P]presépio [C]cartão [N]neve [F]fogos [M]som [Q]sair", Cinza);
                 Renderizar();
                 Thread.Sleep(180);
             }
@@ -268,26 +281,26 @@ class Program
         Escrever(16, 15, "[]", Amarelo);
 
         // Boneco de neve acenando
-        Sprite(11, 61, Vermelho, "  _===_");
-        Sprite(12, 61, Branco, "  (o.o)", q % 6 < 3 ? @"\ ( : ) /" : "/ ( : ) /",
+        Sprite(11, 64, Vermelho, "  _===_");
+        Sprite(12, 64, Branco, "  (o.o)", q % 6 < 3 ? @"\ ( : ) /" : "/ ( : ) /",
                                "  ( : )", " (  :  )", "(_______)");
 
-        // Presentes e chão
-        int[] pos = { 26, 31, 39, 45 };
-        int[] tons = { Azul, Magenta, Vermelho, Ciano };
-        for (int i = 0; i < 4; i++)
-            Sprite(16, pos[i], tons[i], @" _\/_", "[_||_]");
+        // Três presentes com surpresa
+        int[] pos = { 25, 31, 43 };
+        int[] tons = { Azul, Magenta, Ciano };
+        for (int i = 0; i < 3; i++)
+            Sprite(16, pos[i], tons[i], @" _\/_", $"[_{i + 1}_]");
         Escrever(18, 0, new string('~', W), Branco);
 
         // Papai Noel
-        Sprite(12, 52, Vermelho, "    __*", "  _/__\\");
-        Sprite(14, 52, Branco, "  (o.o)", "  (~~~)");
-        Sprite(16, 52, Vermelho, q % 8 < 4 ? " /|_#_|\\" : " \\|_#_|/", "   / \\");
-        if (q % 24 < 12) Escrever(11, 52, "Ho ho ho!", Amarelo);
+        Sprite(12, 53, Vermelho, "    __*", "  _/__\\");
+        Sprite(14, 53, Branco, "  (o.o)", "  (~~~)");
+        Sprite(16, 53, Vermelho, q % 8 < 4 ? " /|_#_|\\" : " \\|_#_|/", "   / \\");
+        if (q % 24 < 12) Escrever(11, 53, "Ho ho ho!", Amarelo);
 
-        // Pinheiros ao fundo
-        Sprite(13, 72, Verde, "  *", "  ^", " /^\\", "/^^^\\");
-        Sprite(17, 72, Marrom, "  |");
+        // Pinheiro ao fundo
+        Sprite(12, 21, Verde, "  *", "  ^", @" /^\", @"/^^^\");
+        Sprite(16, 21, Marrom, "  |");
 
         // Moldura de pisca-pisca
         for (int i = 0; i < W; i += 3)
@@ -347,31 +360,48 @@ class Program
         var faixa = new StringBuilder();
         for (int i = 0; i < W; i++) faixa.Append(msg[(i + q) % msg.Length]);
         Escrever(20, 0, faixa.ToString(), q % 10 < 5 ? Vermelho : Verde);
-        Escrever(22, 11, "[C] cartão   [N] nevasca   [F] fogos   [M] música   [Q] sair", Cinza);
-        if (cartao > 0) Cartao();
+        
     }
 
     static int larguraAnt, alturaAnt;
 
     static void Cartao()
     {
-        string[] texto =
-        {
-            $"Querido(a) {nome},",
-            "",
+        Janela((70 - cartao) * 6,
+            $"Querido(a) {nome},", "",
             "Que este Natal traga luz para a sua casa,",
             "abraços demorados e a mesa cheia.",
             "E que o ano novo compile seus sonhos",
-            "sem nenhum erro. Feliz Natal!"
-        };
-        int digitadas = (70 - cartao) * 6; // efeito máquina de escrever
+            "sem nenhum erro. Feliz Natal!");
+        cartao--;
+    }
 
+    static void Surpresa()
+    {
+        int t = (60 - tempoSurpresa) * 6;
+        if (surpresa == 1)
+            Janela(t, "Um panetone quentinho!", "          _.---._",
+                      "        .' o  . o'.", "        |~~~~~~~~~|",
+                      "        |_|_|_|_|_|", "Divida com quem você ama.");
+        else if (surpresa == 2)
+            Janela(t, "Um filhote de presente!", "           / \\__",
+                      "          (    @\\___", "          /         O",
+                      "         /   (_____/", "Au au! Ele já gostou de você.");
+        else
+            Janela(t, $"{nome}, um vale-abraço!", "",
+                      "       .-\"\"-.   .-\"\"-.", "       '.    '.'    .'",
+                      "         '.       .'", "           '.___.'   válido o ano todo");
+        tempoSurpresa--;
+    }
+
+    static void Janela(int digitadas, params string[] texto)
+    {
         for (int l = 5; l <= 14; l++)
             for (int c = 15; c <= 63; c++)
             {
                 bool borda = l == 5 || l == 14 || c == 15 || c == 63;
                 tela[l, c] = borda ? '*' : ' ';
-                cor[l, c] = (l + c + cartao / 3) % 2 == 0 ? Vermelho : Verde;
+                cor[l, c] = (l + c) % 2 == 0 ? Vermelho : Verde;
             }
 
         for (int i = 0; i < texto.Length && digitadas > 0; i++)
@@ -380,7 +410,50 @@ class Program
             Escrever(7 + i, 19, texto[i].Substring(0, n), i == 0 ? Amarelo : Branco);
             digitadas -= n;
         }
-        cartao--;
+    }
+
+    static void Presepio(int q)
+    {
+        Limpar();
+        for (int i = 0; i < 40; i++)
+            Escrever((i * 5) % 12, (i * 29 + 3) % W, (i + q / 3) % 7 == 0 ? "+" : ".", Cinza);
+
+        // Estrela de Belém
+        Sprite(0, 34, q % 8 < 4 ? Amarelo : Branco,
+            @"    \ | /", @"  '. \|/ .'", "----- @ -----", @"  .' /|\ '.", "     |||");
+
+        // Estábulo
+        for (int i = 0; i < 4; i++)
+        {
+            Escrever(6 + i, 36 - i * 5, "__/", Marrom);
+            Escrever(6 + i, 41 + i * 5, "\\__", Marrom);
+        }
+        for (int l = 10; l < 18; l++)
+        {
+            Escrever(l, 22, "||", Marrom);
+            Escrever(l, 56, "||", Marrom);
+        }
+
+        // Maria, José e o Menino Jesus
+        Sprite(12, 27, Azul, "  .-.", " (^-^)", " /)_(\\", "/     \\", "/_____\\", "");
+        Sprite(11, 47, Marrom, "  _   |", " (o_o)|", " /| |\\|", "/ | | |", "  | | |", " _/ \\_|");
+        Sprite(13, 36, Amarelo, q % 8 < 4 ? " \\ ' /" : "  . .");
+        Sprite(14, 36, Branco, "  (^)");
+        Sprite(15, 35, Amarelo, "\\#####/", " \\###/", " _/ \\_");
+
+        // Três reis magos com seus presentes
+        int[] tons = { Vermelho, Magenta, Verde };
+        for (int r = 0; r < 3; r++)
+            Sprite(12, 1 + r * 7, tons[r], " www", "(o.o)", "/|=|\\", " |*|", "/___\\", " d b");
+
+        // Boi, jumento e ovelhas
+        Sprite(10, 61, Marrom, "  (__)", "  (oo)____", "   \\/     )\\", "     ||--||");
+        Sprite(14, 61, Cinza, "  /)/)", "  (..)____", "   \"\\     )~", "     ||  ||");
+        Escrever(19, 24, "@@@o", Branco);
+        Escrever(19, 50, "o@@@", Branco);
+
+        Escrever(18, 0, new string('~', W), Marrom);
+        Escrever(20, 16, "Glória a Deus nas alturas e paz na terra!", q % 10 < 5 ? Amarelo : Branco);
     }
 
     static void Renderizar()
